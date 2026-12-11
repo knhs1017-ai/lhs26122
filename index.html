@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>무한의 계단 | INFINITE STAIRS ARCADE</title>
+    <!-- Google Fonts: Jua & Black Han Sans & JetBrains Mono for Korean Arcade Vibe -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=JetBrains+Mono:wght@700;800&family=Jua&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --gold: #fbbf24;
+            --gold-dark: #d97706;
+            --blue-btn: #3b82f6;
+            --blue-btn-shadow: #1d4ed8;
+            --orange-btn: #f97316;
+            --orange-btn-shadow: #c2410c;
+            --fever-glow: #fde047;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #090d16;
+            font-family: 'Jua', sans-serif;
+            color: #ffffff;
+        }
+
+        /* Main Game Container */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 560px;
+            margin: 0 auto;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
+            background: #1e293b;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Top Arcade HUD */
+        #hud-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 14px 16px;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .stat-pill {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+        }
+
+        .stat-pill i.fa-coins { color: #fbbf24; }
+        .stat-pill i.fa-trophy { color: #f59e0b; }
+
+        .hud-actions {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            background: rgba(15, 23, 42, 0.78);
+            color: #fff;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.15s;
+        }
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Stamina / Time Gauge */
+        .gauge-container {
+            width: 100%;
+            max-width: 340px;
+            margin: 0 auto;
+            height: 22px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 3px solid #ffffff;
+            border-radius: 999px;
+            padding: 2px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #stamina-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 45%, #22c55e 100%);
+            transition: width 0.05s linear;
+        }
+
+        .gauge-fever #stamina-bar {
+            background: linear-gradient(90deg, #fde047, #f97316, #ec4899, #fde047);
+            background-size: 200% 100%;
+            animation: feverBarAnim 0.8s linear infinite;
+        }
+
+        @keyframes feverBarAnim {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+
+        /* Giant Center Score Readout */
+        #score-display-box {
+            text-align: center;
+            margin-top: 2px;
+            transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #score-number {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 56px;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 4px 0 #0f172a, 0 6px 16px rgba(0, 0, 0, 0.5);
+            letter-spacing: 1px;
+        }
+
+        #altitude-badge {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.45);
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+
+        #fever-banner {
+            display: none;
+            margin: 4px auto 0;
+            padding: 3px 14px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.85);
+            animation: pulseScale 0.45s infinite alternate;
+        }
+
+        @keyframes pulseScale {
+            from { transform: scale(0.96); }
+            to { transform: scale(1.06); }
+        }
+
+        /* Bottom Arcade Controls */
+        #controls-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 14px 16px 22px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            z-index: 15;
+            background: linear-gradient(to top, rgba(9, 13, 22, 0.88) 40%, rgba(9, 13, 22, 0));
+        }
+
+        .arcade-btn {
+            position: relative;
+            height: 82px;
+            border: none;
+            border-radius: 20px;
+            color: #ffffff;
+            font-family: 'Jua', sans-serif;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 0.05s ease, box-shadow 0.05s ease;
+            outline: none;
+        }
+
+        .btn-turn {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            box-shadow: 0 7px 0 #9a3412, 0 12px 20px rgba(0, 0, 0, 0.45);
+            border: 2px solid #fed7aa;
+        }
+        .btn-turn:active, .btn-turn.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #9a3412, 0 4px 10px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn-climb {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+            box-shadow: 0 7px 0 #1e40af, 0 12px 20px rgba(0, 0, 0, 0.45);
+            border: 2px solid #bfdbfe;
+        }
+        .btn-climb:active, .btn-climb.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #1e40af, 0 4px 10px rgba(0, 0, 0, 0.45);
+        }
+
+        .arcade-btn .btn-main-text {
+            font-size: 24px;
+            line-height: 1.1;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .arcade-btn .btn-sub-key {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            background: rgba(0, 0, 0, 0.28);
+            padding: 2px 8px;
+            border-radius: 6px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Overlays (Start / Game Over / Skin Modal) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.82);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .game-title {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 52px;
+            line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 20%, #fde047 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 5px 0 #b45309);
+            margin-bottom: 8px;
+        }
+
+        .subtitle-pill {
+            background: rgba(251, 191, 36, 0.18);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+            color: #fde047;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* Character Selector Strip */
+        .skin-selector-box {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .skin-card {
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 8px 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .skin-card.selected {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.18);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+        }
+
+        .skin-card.locked {
+            opacity: 0.75;
+        }
+
+        .skin-name-tag {
+            font-size: 11px;
+            line-height: 1.15;
+            color: #e2e8f0;
+            word-break: keep-all;
+        }
+
+        .skin-cost-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: #fbbf24;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1px 5px;
+            border-radius: 6px;
+        }
+
+        .primary-cta-btn {
+            width: 100%;
+            max-width: 320px;
+            padding: 16px 24px;
+            border-radius: 18px;
+            border: 2px solid #fef08a;
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #0f172a;
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 26px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #a16207, 0 12px 24px rgba(234, 179, 8, 0.35);
+            transition: transform 0.08s ease;
+        }
+        .primary-cta-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #a16207;
+        }
+
+        /* Game Over Result Card */
+        .result-card {
+            width: 100%;
+            max-width: 360px;
+            background: rgba(30, 41, 59, 0.92);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .result-reason {
+            display: inline-block;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            padding: 3px 12px;
+            border-radius: 999px;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .result-big-score {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 62px;
+            line-height: 1;
+            color: #fbbf24;
+            text-shadow: 0 4px 0 #78350f;
+            margin: 6px 0;
+        }
+
+        .new-record-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #ec4899, #f59e0b);
+            color: #fff;
+            font-size: 13px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            animation: pulseScale 0.5s infinite alternate;
+        }
+
+        .result-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .result-stat-item {
+            background: rgba(15, 23, 42, 0.7);
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .result-stat-label {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .result-stat-val {
+            font-size: 20px;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .tutorial-hint {
+            margin-top: 14px;
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+        .kbd {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.15);
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 11px;
+            color: #fde047;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- Main 60fps Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud-top">
+        <div class="hud-row">
+            <div style="display:flex; gap:8px;">
+                <div class="stat-pill" title="최고 기록">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span id="hud-best-score">0</span>
+                </div>
+                <div class="stat-pill" title="보유 코인">
+                    <i class="fa-solid fa-coins"></i>
+                    <span id="hud-coins">0</span>
+                </div>
+            </div>
+
+            <div class="hud-actions">
+                <button id="btn-sound-toggle" class="icon-btn" title="사운드 켜기/끄기" onclick="toggleSound()">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stamina / Time Gauge -->
+        <div id="gauge-wrapper" class="gauge-container">
+            <div id="stamina-bar"></div>
+        </div>
+
+        <!-- Score & Altitude -->
+        <div id="score-display-box">
+            <div id="score-number">0</div>
+            <div id="altitude-badge">고도 0m • 도심의 아침</div>
+            <div id="fever-banner"><i class="fa-solid fa-fire"></i> FEVER MODE x2!</div>
+        </div>
+    </div>
+
+    <!-- Bottom Two-Button Arcade Controls -->
+    <div id="controls-bar">
+        <button id="ctrl-turn" class="arcade-btn btn-turn" aria-label="방향전환">
+            <div class="btn-main-text">
+                <i class="fa-solid fa-rotate"></i>
+                <span>방향전환</span>
+            </div>
+            <span class="btn-sub-key">SHIFT / Z / ←→</span>
+        </button>
+
+        <button id="ctrl-climb" class="arcade-btn btn-climb" aria-label="오르기">
+            <div class="btn-main-text">
+                <i class="fa-solid fa-shoe-prints"></i>
+                <span>오르기</span>
+            </div>
+            <span class="btn-sub-key">SPACE / ↑</span>
+        </button>
+    </div>
+
+    <!-- Start / Character Select Overlay -->
+    <div id="start-overlay" class="overlay-screen">
+        <div class="subtitle-pill"><i class="fa-solid fa-bolt"></i> 초고속 리듬 등반 아케이드</div>
+        <h1 class="game-title">무한의 계단</h1>
+
+        <!-- Character Skin Selection -->
+        <div class="skin-selector-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px;">
+                <span style="color:#fde047;"><i class="fa-solid fa-shirt"></i> 캐릭터 선택 & 해금</span>
+                <span style="font-size:12px; color:#94a3b8;" id="selected-skin-desc">성실한 직장인 김대리</span>
+            </div>
+            <div class="skin-grid" id="skin-grid">
+                <!-- Rendered via JS -->
+            </div>
+        </div>
+
+        <button class="primary-cta-btn" onclick="startGame()">
+            <i class="fa-solid fa-play"></i> 게임 시작
+        </button>
+
+        <div class="tutorial-hint">
+            같은 방향은 <span class="kbd">오르기 (Space / ↑)</span><br>
+            꺾이는 계단은 <span class="kbd">방향전환 (Shift / Z / ←→)</span>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay-screen hidden">
+        <div class="result-card">
+            <div id="gameover-reason" class="result-reason">발을 헛디뎠습니다!</div>
+            <div style="font-size:15px; color:#cbd5e1;">최종 도달 계단</div>
+            <div id="final-score" class="result-big-score">0</div>
+            <div id="new-record-tag" class="new-record-badge hidden">★ NEW RECORD! 최고 기록 경신 ★</div>
+
+            <div class="result-stats-grid">
+                <div class="result-stat-item">
+                    <div class="result-stat-label">최고 기록</div>
+                    <div class="result-stat-val" id="result-best">0계단</div>
+                </div>
+                <div class="result-stat-item">
+                    <div class="result-stat-label">획득 코인</div>
+                    <div class="result-stat-val" style="color:#fbbf24;" id="result-coins">+0</div>
+                </div>
+                <div class="result-stat-item">
+                    <div class="result-stat-label">최대 콤보</div>
+                    <div class="result-stat-val" style="color:#38bdf8;" id="result-max-combo">0</div>
+                </div>
+                <div class="result-stat-item">
+                    <div class="result-stat-label">도달 구역</div>
+                    <div class="result-stat-val" style="font-size:15px;" id="result-zone">도심의 아침</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; width:100%; max-width:340px;">
+            <button onclick="openSkinMenuFromGameOver()" style="flex:1; padding:14px; border-radius:16px; border:2px solid rgba(255,255,255,0.25); background:#1e293b; color:#fff; font-family:'Jua',sans-serif; font-size:18px; cursor:pointer;">
+                <i class="fa-solid fa-shirt text-amber-400"></i> 캐릭터
+            </button>
+            <button class="primary-cta-btn" style="flex:2; font-size:22px; padding:14px;" onclick="startGame()">
+                <i class="fa-solid fa-rotate-right"></i> 다시 시작
+            </button>
+        </div>
+        <div class="tutorial-hint">
+            <span class="kbd">Enter</span> 또는 <span class="kbd">Space</span> 를 누르면 즉시 재시작합니다
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. WEB AUDIO API RETRO ARCADE SYNTHESIZER
+ * ============================================================================
+ */
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playStep(combo = 0, isFever = false) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        // Pitch scales slightly with combo for satisfying musical feedback
+        const pitchBoost = Math.min(28, combo % 32);
+        const baseFreq = isFever ? 520 : 340;
+        const freq = baseFreq * Math.pow(1.028, pitchBoost);
+
+        osc.type = isFever ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.065);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+    }
+
+    playTurn(combo = 0, isFever = false) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        const pitchBoost = Math.min(28, combo % 32);
+        const freq = (isFever ? 600 : 410) * Math.pow(1.028, pitchBoost);
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq * 0.85, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.07);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+    }
+
+    playCoin() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(987.77, now);       // B5
+        osc.frequency.setValueAtTime(1318.51, now + 0.06); // E6
+
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+    }
+
+    playGem() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n, now + idx * 0.04);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + idx * 0.04 + 0.15);
+        });
+    }
+
+    playFeverStart() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const chord = [440, 554.37, 659.25, 880];
+        chord.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.045);
+            gain.gain.setValueAtTime(0.08, now + i * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.26);
+        });
+    }
+
+    playFall() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.45);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+    }
+}
+
+const sound = new SoundEngine();
+
+function toggleSound() {
+    sound.muted = !sound.muted;
+    const btn = document.getElementById('btn-sound-toggle');
+    btn.innerHTML = sound.muted
+        ? '<i class="fa-solid fa-volume-xmark text-red-400"></i>'
+        : '<i class="fa-solid fa-volume-high"></i>';
+}
+
+/**
+ * ============================================================================
+ * 2. CHARACTER SKINS & LOCALSTORAGE PROGRESSION
+ * ============================================================================
+ */
+const CHARACTERS = [
+    {
+        id: 'salaryman',
+        name: '직장인 김대리',
+        desc: '서류가방을 들고 출근하는 성실한 직장인',
+        cost: 0,
+        bodyColor: '#1e293b',
+        headColor: '#fed7aa',
+        accentColor: '#ef4444'
+    },
+    {
+        id: 'cs2_sas',
+        name: 'CS2 특수요원',
+        desc: '전술 방독면과 카람빗을 장착한 SAS 대원',
+        cost: 100,
+        bodyColor: '#1e3a5f',
+        headColor: '#0f172a',
+        accentColor: '#38bdf8'
+    },
+    {
+        id: 'cyber_ninja',
+        name: '사이버 닌자',
+        desc: '네온 머플러를 휘날리는 초고속 그림자 닌자',
+        cost: 250,
+        bodyColor: '#18181b',
+        headColor: '#27272a',
+        accentColor: '#ec4899'
+    },
+    {
+        id: 'golden_chicken',
+        name: '황금 치킨',
+        desc: '피버 모드가 어울리는 전설의 황금 닭 마스코트',
+        cost: 500,
+        bodyColor: '#facc15',
+        headColor: '#fef08a',
+        accentColor: '#ea580c'
+    },
+    {
+        id: 'astronaut',
+        name: '우주 비행사',
+        desc: '성층권을 넘어 우주로 향하는 제트팩 대원',
+        cost: 1000,
+        bodyColor: '#f8fafc',
+        headColor: '#e2e8f0',
+        accentColor: '#f97316'
+    }
+];
+
+const STORAGE_KEY = 'infinite_stairs_save_v1';
+
+let saveData = {
+    bestScore: 0,
+    coins: 120, // Start with 120 coins so player can unlock CS2 SAS immediately if they wish!
+    unlocked: ['salaryman'],
+    selectedSkin: 'salaryman'
+};
+
+function loadSaveData() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            saveData = { ...saveData, ...parsed };
+        }
+    } catch (e) {
+        console.warn('LocalStorage load failed', e);
+    }
+    updateTopHUD();
+    renderSkinGrid();
+}
+
+function persistSaveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (e) {
+        console.warn('LocalStorage save failed', e);
+    }
+}
+
+function updateTopHUD() {
+    document.getElementById('hud-best-score').textContent = saveData.bestScore;
+    document.getElementById('hud-coins').textContent = saveData.coins;
+}
+
+function renderSkinGrid() {
+    const grid = document.getElementById('skin-grid');
+    grid.innerHTML = '';
+
+    CHARACTERS.forEach(char => {
+        const isUnlocked = saveData.unlocked.includes(char.id);
+        const isSelected = saveData.selectedSkin === char.id;
+
+        const card = document.createElement('div');
+        card.className = `skin-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}`;
+        card.onclick = () => handleSkinCardClick(char);
+
+        // Mini canvas preview for character sprite
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 44;
+        miniCanvas.height = 48;
+        const mctx = miniCanvas.getContext('2d');
+        drawCharacterSprite(mctx, char.id, 22, 42, 1, 0, false);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'skin-name-tag';
+        nameEl.textContent = char.name;
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'skin-cost-tag';
+        if (isSelected) {
+            tagEl.textContent = '장착중';
+            tagEl.style.color = '#4ade80';
+        } else if (isUnlocked) {
+            tagEl.textContent = '보유함';
+            tagEl.style.color = '#cbd5e1';
+        } else {
+            tagEl.innerHTML = `<i class="fa-solid fa-coins"></i> ${char.cost}`;
+        }
+
+        card.appendChild(miniCanvas);
+        card.appendChild(nameEl);
+        card.appendChild(tagEl);
+        grid.appendChild(card);
+
+        if (isSelected) {
+            document.getElementById('selected-skin-desc').textContent = char.desc;
+        }
+    });
+}
+
+function handleSkinCardClick(char) {
+    const isUnlocked = saveData.unlocked.includes(char.id);
+    if (isUnlocked) {
+        saveData.selectedSkin = char.id;
+        persistSaveData();
+        renderSkinGrid();
+        sound.playStep(5, false);
+    } else {
+        if (saveData.coins >= char.cost) {
+            saveData.coins -= char.cost;
+            saveData.unlocked.push(char.id);
+            saveData.selectedSkin = char.id;
+            persistSaveData();
+            updateTopHUD();
+            renderSkinGrid();
+            sound.playFeverStart();
+        } else {
+            sound.playFall();
+            const descEl = document.getElementById('selected-skin-desc');
+            descEl.textContent = `코인이 부족합니다! (필요: ${char.cost} 코인)`;
+            descEl.style.color = '#f87171';
+            setTimeout(() => {
+                const current = CHARACTERS.find(c => c.id === saveData.selectedSkin);
+                descEl.textContent = current ? current.desc : '';
+                descEl.style.color = '#94a3b8';
+            }, 1500);
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * 3. PROCEDURAL CHARACTER PIXEL-STYLE RENDERER
+ * ============================================================================
+ */
+function drawCharacterSprite(ctx, skinId, x, y, dir, hopProgress = 0, isFever = false) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Squash & stretch on hop
+    const jumpArc = Math.sin(hopProgress * Math.PI) * 14;
+    const scaleX = dir * (1 + Math.sin(hopProgress * Math.PI) * 0.12);
+    const scaleY = 1 - Math.sin(hopProgress * Math.PI) * 0.1;
+
+    ctx.translate(0, -jumpArc);
+    ctx.scale(scaleX, scaleY);
+
+    // Fever Aura
+    if (isFever) {
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 16;
+    }
+
+    // Contact shadow on stair
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(0, jumpArc, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (skinId === 'cs2_sas') {
+        // CS2 SAS Operator
+        // Legs
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-7, -12, 5, 12);
+        ctx.fillRect(2, -12, 5, 12);
+        // Tactical Vest Torso
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(-9, -27, 18, 16);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-7, -25, 14, 11); // Kevlar vest
+        // Helmet & Gas Mask
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, -34, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing Blue Visor Goggles
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(1, -37, 8, 4);
+        // Gas mask filter
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(6, -30, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Karambit / Tactical Knife in hand
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(8, -18);
+        ctx.quadraticCurveTo(16, -22, 14, -28);
+        ctx.stroke();
+
+    } else if (skinId === 'cyber_ninja') {
+        // Cyber Ninja
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(-7, -12, 5, 12);
+        ctx.fillRect(2, -12, 5, 12);
+        ctx.fillRect(-9, -27, 18, 16);
+        // Flowing Neon Pink Scarf
+        ctx.fillStyle = '#ec4899';
+        ctx.fillRect(-10, -28, 20, 4);
+        ctx.beginPath();
+        ctx.moveTo(-9, -27);
+        ctx.lineTo(-22, -22 + Math.sin(hopProgress * Math.PI) * 6);
+        ctx.lineTo(-19, -17);
+        ctx.closePath();
+        ctx.fill();
+        // Hood & Neon Visor
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.arc(0, -34, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(1, -36, 8, 3);
+        // Katana on back
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, -15);
+        ctx.lineTo(-15, -42);
+        ctx.stroke();
+
+    } else if (skinId === 'golden_chicken') {
+        // Golden Chicken Mascot
+        ctx.fillStyle = '#ea580c'; // Orange legs
+        ctx.fillRect(-5, -10, 3, 10);
+        ctx.fillRect(2, -10, 3, 10);
+        // Plump Golden Body
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(0, -22, 11, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Wing
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.ellipse(-2, -21, 6, 4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        // Red Comb on head
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-2, -36, 3, 0, Math.PI * 2);
+        ctx.arc(2, -37, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Beak & Eye
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(9, -29);
+        ctx.lineTo(16, -26);
+        ctx.lineTo(9, -23);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(5, -30, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (skinId === 'astronaut') {
+        // Astronaut
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-13, -27, 6, 14); // Jetpack
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-7, -12, 5, 12);
+        ctx.fillRect(2, -12, 5, 12);
+        ctx.fillRect(-9, -27, 18, 16);
+        // Space Helmet
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, -35, 11, 0, Math.PI * 2);
+        ctx.fill();
+        // Gold Reflective Visor
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(-1, -39, 10, 7, 3);
+        ctx.fill();
+
+    } else {
+        // Default: 직장인 김대리 (Salaryman)
+        // Suit Trousers
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-7, -12, 5, 12);
+        ctx.fillRect(2, -12, 5, 12);
+        // Suit Jacket & White Shirt
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-9, -27, 18, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -27);
+        ctx.lineTo(5, -27);
+        ctx.lineTo(2, -16);
+        ctx.closePath();
+        ctx.fill();
+        // Red Tie
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(1, -26, 2.5, 9);
+        // Briefcase
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-13, -15, 9, 7);
+        // Head & Hair
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -34, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-1, -36, 9, Math.PI, Math.PI * 2.05);
+        ctx.fill();
+        // Eye
+        ctx.fillRect(4, -35, 2, 2.5);
+    }
+
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 4. CORE GAME ENGINE & LOOP
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Stair Grid Dimensions
+const STEP_DX = 64;
+const STEP_DY = 36;
+const STAIR_WIDTH = 72;
+const STAIR_HEIGHT = 18;
+
+// Game State Machine
+let gameState = 'MENU'; // MENU | PLAYING | FALLING | GAMEOVER
+let stairs = [];
+let player = {
+    stepIndex: 0,
+    gx: 0,
+    gy: 0,
+    dir: 1, // 1 = right, -1 = left
+    hopAnim: 0,
+    fallVy: 0,
+    fallVx: 0,
+    fallRot: 0
+};
+
+let camera = { x: 0, y: 0 };
+let score = 0;
+let sessionCoins = 0;
+let combo = 0;
+let maxCombo = 0;
+let lastStepTime = 0;
+let isFever = false;
+let feverTimer = 0;
+
+let stamina = 100; // 0 to 100
+let screenShake = 0;
+let particles = [];
+let floatingTexts = [];
+let bgStars = [];
+let bgClouds = [];
+
+function resizeCanvas() {
+    const wrapper = document.getElementById('game-wrapper');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = wrapper.clientWidth * dpr;
+    canvas.height = wrapper.clientHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function initAmbientElements() {
+    bgStars = Array.from({ length: 65 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 2.2 + 0.8,
+        twinkle: Math.random() * Math.PI * 2
+    }));
+    bgClouds = Array.from({ length: 7 }, (_, i) => ({
+        x: Math.random() * 600,
+        y: 80 + i * 95,
+        w: 80 + Math.random() * 70,
+        speed: 8 + Math.random() * 12
+    }));
+}
+
+function generateStairsUpTo(targetIndex) {
+    if (stairs.length === 0) {
+        // Base platform (Step 0)
+        stairs.push({ index: 0, gx: 0, gy: 0, dirFromPrev: 1, item: null });
+    }
+
+    let currentDir = stairs[stairs.length - 1].dirFromPrev;
+    let streak = 1;
+
+    while (stairs.length <= targetIndex) {
+        const prev = stairs[stairs.length - 1];
+        const idx = prev.index + 1;
+
+        // Dynamic rhythm: streaks of 1 to 5 steps before turning
+        const turnChance = streak === 1 ? 0.28 : (streak >= 4 ? 0.78 : 0.48);
+        if (idx > 2 && Math.random() < turnChance) {
+            currentDir *= -1;
+            streak = 1;
+        } else {
+            streak++;
+        }
+
+        // Spawn collectible coins or time gems occasionally
+        let item = null;
+        if (idx > 4) {
+            const roll = Math.random();
+            if (roll < 0.14) item = 'coin';
+            else if (roll < 0.17) item = 'gem';
+        }
+
+        stairs.push({
+            index: idx,
+            gx: prev.gx + currentDir,
+            gy: prev.gy + 1,
+            dirFromPrev: currentDir,
+            item
+        });
+    }
+}
+
+function startGame() {
+    sound.init();
+    gameState = 'PLAYING';
+    stairs = [];
+    generateStairsUpTo(60);
+
+    // Ensure first step goes right so initial orientation is crystal clear
+    stairs[1].gx = 1;
+    stairs[1].dirFromPrev = 1;
+    for (let i = 2; i < stairs.length; i++) {
+        stairs[i].gx = stairs[i - 1].gx + stairs[i].dirFromPrev;
+    }
+
+    player = {
+        stepIndex: 0,
+        gx: 0,
+        gy: 0,
+        dir: 1,
+        hopAnim: 0,
+        fallVy: 0,
+        fallVx: 0,
+        fallRot: 0
+    };
+
+    camera.x = 0;
+    camera.y = 0;
+    score = 0;
+    sessionCoins = 0;
+    combo = 0;
+    maxCombo = 0;
+    isFever = false;
+    feverTimer = 0;
+    stamina = 100;
+    particles = [];
+    floatingTexts = [];
+
+    document.getElementById('start-overlay').classList.add('hidden');
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    document.getElementById('fever-banner').style.display = 'none';
+    document.getElementById('gauge-wrapper').classList.remove('gauge-fever');
+
+    updateScoreUI();
+    sound.playStep(0, false);
+}
+
+function openSkinMenuFromGameOver() {
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    document.getElementById('start-overlay').classList.remove('hidden');
+    renderSkinGrid();
+}
+
+/**
+ * Core Input Handler:
+ * action === 'CLIMB' -> Keep current facing direction, move +1 step
+ * action === 'TURN'  -> Flip facing direction, move +1 step
+ */
+function handlePlayerAction(action) {
+    if (gameState !== 'PLAYING') return;
+
+    const now = performance.now();
+    if (action === 'TURN') {
+        player.dir *= -1;
+    }
+
+    const nextIndex = player.stepIndex + 1;
+    generateStairsUpTo(nextIndex + 40);
+
+    const targetStair = stairs[nextIndex];
+    const expectedGx = player.gx + player.dir;
+
+    // Check if there is a valid stair at expectedGx
+    if (targetStair && targetStair.gx === expectedGx) {
+        // SUCCESSFUL STEP!
+        player.stepIndex = nextIndex;
+        player.gx = targetStair.gx;
+        player.gy = targetStair.gy;
+        player.hopAnim = 1.0;
+
+        // Combo & Fever Logic
+        if (now - lastStepTime < 680) {
+            combo++;
+        } else {
+            combo = 1;
+        }
+        lastStepTime = now;
+        if (combo > maxCombo) maxCombo = combo;
+
+        if (!isFever && combo >= 30) {
+            isFever = true;
+            feverTimer = 6.5; // 6.5 seconds of Fever Mode
+            document.getElementById('fever-banner').style.display = 'inline-block';
+            document.getElementById('gauge-wrapper').classList.add('gauge-fever');
+            sound.playFeverStart();
+            spawnFloatingText('FEVER TIME!!', player.gx * STEP_DX, -player.gy * STEP_DY - 65, '#fde047', 24);
+        }
+
+        // Score & Stamina Refill
+        const pointsGained = isFever ? 2 : 1;
+        score += pointsGained;
+
+        const refill = Math.max(3.2, 6.2 - score * 0.004);
+        stamina = Math.min(100, stamina + refill);
+
+        // Collectibles
+        if (targetStair.item === 'coin') {
+            const coinGain = isFever ? 4 : 2;
+            sessionCoins += coinGain;
+            saveData.coins += coinGain;
+            targetStair.item = null;
+            sound.playCoin();
+            spawnFloatingText(`+${coinGain} 코인`, player.gx * STEP_DX, -player.gy * STEP_DY - 45, '#fbbf24', 18);
+        } else if (targetStair.item === 'gem') {
+            stamina = 100;
+            targetStair.item = null;
+            sound.playGem();
+            spawnFloatingText('시간 FULL 회복!', player.gx * STEP_DX, -player.gy * STEP_DY - 45, '#38bdf8', 18);
+        } else {
+            if (action === 'TURN') sound.playTurn(combo, isFever);
+            else sound.playStep(combo, isFever);
+        }
+
+        // Milestone Popups
+        if (score % 100 === 0) {
+            spawnFloatingText(`🎉 ${score} 계단 돌파!`, player.gx * STEP_DX, -player.gy * STEP_DY - 70, '#4ade80', 22);
+        } else if (combo > 0 && combo % 10 === 0) {
+            spawnFloatingText(`${combo} COMBO!`, player.gx * STEP_DX, -player.gy * STEP_DY - 48, '#f472b6', 18);
+        }
+
+        // Spawn dust / fever particles
+        spawnStepParticles(player.gx * STEP_DX, -player.gy * STEP_DY, isFever);
+
+        updateScoreUI();
+        updateTopHUD();
+    } else {
+        // MISSTEP! Trigger Fall Animation
+        player.gx = expectedGx;
+        player.gy = player.gy + 1;
+        player.fallVx = player.dir * 120;
+        player.fallVy = -260;
+        triggerFall('발을 헛디뎠습니다!');
+    }
+}
+
+function triggerFall(reasonText) {
+    if (gameState !== 'PLAYING') return;
+    gameState = 'FALLING';
+    screenShake = 16;
+    sound.playFall();
+
+    setTimeout(() => {
+        showGameOver(reasonText);
+    }, 620);
+}
+
+function showGameOver(reasonText) {
+    gameState = 'GAMEOVER';
+
+    const isNewRecord = score > saveData.bestScore;
+    if (isNewRecord) {
+        saveData.bestScore = score;
+    }
+    persistSaveData();
+    updateTopHUD();
+
+    document.getElementById('gameover-reason').textContent = reasonText;
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('result-best').textContent = `${saveData.bestScore}계단`;
+    document.getElementById('result-coins').textContent = `+${sessionCoins}`;
+    document.getElementById('result-max-combo').textContent = `${maxCombo}콤보`;
+    document.getElementById('result-zone').textContent = getAltitudeZone(score).name;
+
+    const newRecTag = document.getElementById('new-record-tag');
+    if (isNewRecord && score > 0) {
+        newRecTag.classList.remove('hidden');
+    } else {
+        newRecTag.classList.add('hidden');
+    }
+
+    document.getElementById('gameover-overlay').classList.remove('hidden');
+}
+
+function getAltitudeZone(currentScore) {
+    if (currentScore < 100) {
+        return {
+            name: '도심의 아침',
+            topColor: '#0284c7',
+            bottomColor: '#bae6fd',
+            stairTop: '#f8fafc',
+            stairSide: '#94a3b8',
+            starAlpha: 0
+        };
+    } else if (currentScore < 250) {
+        return {
+            name: '황혼의 노을',
+            topColor: '#4c1d95',
+            bottomColor: '#fb923c',
+            stairTop: '#fef3c7',
+            stairSide: '#d97706',
+            starAlpha: 0.25
+        };
+    } else if (currentScore < 450) {
+        return {
+            name: '네온 야경',
+            topColor: '#090d16',
+            bottomColor: '#1e1b4b',
+            stairTop: '#38bdf8',
+            stairSide: '#1d4ed8',
+            starAlpha: 0.75
+        };
+    } else {
+        return {
+            name: '성층권 우주',
+            topColor: '#020617',
+            bottomColor: '#0f172a',
+            stairTop: '#e879f9',
+            stairSide: '#7e22ce',
+            starAlpha: 1.0
+        };
+    }
+}
+
+function updateScoreUI() {
+    const scoreEl = document.getElementById('score-number');
+    scoreEl.textContent = score;
+    const box = document.getElementById('score-display-box');
+    box.style.transform = 'scale(1.12)';
+    setTimeout(() => {
+        box.style.transform = 'scale(1)';
+    }, 65);
+
+    const zone = getAltitudeZone(score);
+    document.getElementById('altitude-badge').textContent = `고도 ${score}m • ${zone.name}`;
+}
+
+function spawnStepParticles(wx, wy, fever) {
+    const count = fever ? 10 : 5;
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: wx + (Math.random() - 0.5) * 24,
+            y: wy,
+            vx: (Math.random() - 0.5) * 140,
+            vy: -Math.random() * 110 - 20,
+            life: 1.0,
+            size: Math.random() * 4 + 2.5,
+            color: fever ? `hsl(${Math.random() * 360}, 95%, 65%)` : '#e2e8f0'
+        });
+    }
+}
+
+function spawnFloatingText(text, wx, wy, color, size = 18) {
+    floatingTexts.push({
+        text,
+        x: wx,
+        y: wy,
+        vy: -55,
+        life: 1.0,
+        color,
+        size
+    });
+}
+
+/**
+ * ============================================================================
+ * 5. UPDATE & RENDER LOOP (60 FPS)
+ * ============================================================================
+ */
+let lastFrameTime = performance.now();
+
+function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+function update(dt) {
+    // Ambient clouds
+    bgClouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x > 650) c.x = -150;
+    });
+
+    // Screen shake decay
+    if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 60);
+    }
+
+    // Hop animation decay
+    if (player.hopAnim > 0) {
+        player.hopAnim = Math.max(0, player.hopAnim - dt * 9.5);
+    }
+
+    if (gameState === 'PLAYING') {
+        // Fever timer countdown
+        if (isFever) {
+            feverTimer -= dt;
+            if (feverTimer <= 0) {
+                isFever = false;
+                document.getElementById('fever-banner').style.display = 'none';
+                document.getElementById('gauge-wrapper').classList.remove('gauge-fever');
+            }
+        }
+
+        // Stamina drain accelerates with score, slows down during Fever
+        if (score > 0) {
+            const baseDrain = 13 + Math.min(24, score * 0.045);
+            const drainRate = isFever ? baseDrain * 0.55 : baseDrain;
+            stamina -= drainRate * dt;
+
+            if (stamina <= 0) {
+                stamina = 0;
+                triggerFall('시간 초과!');
+            }
+        }
+        document.getElementById('stamina-bar').style.width = `${stamina}%`;
+
+        // Smooth Camera Follow
+        const targetCamX = player.gx * STEP_DX;
+        const targetCamY = -player.gy * STEP_DY;
+        camera.x += (targetCamX - camera.x) * Math.min(1, dt * 14);
+        camera.y += (targetCamY - camera.y) * Math.min(1, dt * 14);
+
+    } else if (gameState === 'FALLING') {
+        player.fallVy += 1100 * dt; // Gravity
+        player.gx += (player.fallVx * dt) / STEP_DX;
+        player.gy -= (player.fallVy * dt) / STEP_DY;
+        player.fallRot += player.dir * 8 * dt;
+    }
+
+    // Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 320 * dt;
+        p.life -= dt * 2.4;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update Floating Texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt * 1.35;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+}
+
+function render() {
+    const wrapper = document.getElementById('game-wrapper');
+    const W = wrapper.clientWidth;
+    const H = wrapper.clientHeight;
+
+    const zone = getAltitudeZone(score);
+
+    // 1. Sky Gradient Background
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, zone.topColor);
+    skyGrad.addColorStop(1, zone.bottomColor);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Stars (visible at sunset / night / space)
+    if (zone.starAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${zone.starAlpha * 0.85})`;
+        bgStars.forEach(s => {
+            const sx = s.x * W;
+            const sy = ((s.y * H + camera.y * 0.08) % H + H) % H;
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    // 3. Parallax Clouds (at lower altitudes)
+    if (score < 320) {
+        const cloudAlpha = Math.max(0, 0.35 - score / 900);
+        ctx.fillStyle = `rgba(255, 255, 255, ${cloudAlpha})`;
+        bgClouds.forEach(c => {
+            const cy = ((c.y + camera.y * 0.22) % (H + 100) + (H + 100)) % (H + 100) - 50;
+            ctx.beginPath();
+            ctx.roundRect(c.x - 100, cy, c.w, 24, 12);
+            ctx.fill();
+        });
+    }
+
+    // Apply Camera & Screen Shake Transform
+    ctx.save();
+    const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+    const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+
+    // Position player around lower-middle of screen so upcoming stairs are clearly visible
+    const screenCenterX = W / 2 - camera.x + shakeX;
+    const screenAnchorY = H * 0.64 - camera.y + shakeY;
+    ctx.translate(screenCenterX, screenAnchorY);
+
+    // 4. Draw Visible Stairs
+    const minVisibleIdx = Math.max(0, player.stepIndex - 12);
+    const maxVisibleIdx = Math.min(stairs.length - 1, player.stepIndex + 24);
+
+    for (let i = minVisibleIdx; i <= maxVisibleIdx; i++) {
+        const st = stairs[i];
+        const sx = st.gx * STEP_DX;
+        const sy = -st.gy * STEP_DY;
+
+        const isMilestone = st.index > 0 && st.index % 50 === 0;
+        const topColor = isFever ? '#fde047' : (isMilestone ? '#4ade80' : zone.stairTop);
+        const sideColor = isFever ? '#d97706' : (isMilestone ? '#15803d' : zone.stairSide);
+
+        // Stair 3D Side Shadow
+        ctx.fillStyle = sideColor;
+        ctx.beginPath();
+        ctx.roundRect(sx - STAIR_WIDTH / 2, sy + 5, STAIR_WIDTH, STAIR_HEIGHT, 6);
+        ctx.fill();
+
+        // Stair Top Surface
+        ctx.fillStyle = topColor;
+        ctx.beginPath();
+        ctx.roundRect(sx - STAIR_WIDTH / 2, sy, STAIR_WIDTH, STAIR_HEIGHT - 4, 6);
+        ctx.fill();
+
+        // Milestone Number Label on every 50th stair
+        if (isMilestone) {
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${st.index}F`, sx, sy + 11);
+        }
+
+        // Draw Collectible Coin or Time Gem
+        if (st.item === 'coin') {
+            const bob = Math.sin(performance.now() * 0.006 + i) * 4;
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(sx, sy - 16 + bob, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#92400e';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('$', sx, sy - 12 + bob);
+        } else if (st.item === 'gem') {
+            const bob = Math.sin(performance.now() * 0.008 + i) * 4;
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 26 + bob);
+            ctx.lineTo(sx + 9, sy - 16 + bob);
+            ctx.lineTo(sx, sy - 6 + bob);
+            ctx.lineTo(sx - 9, sy - 16 + bob);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    }
+
+    // 5. Draw Player Character
+    const px = player.gx * STEP_DX;
+    const py = -player.gy * STEP_DY;
+
+    ctx.save();
+    if (gameState === 'FALLING') {
+        ctx.translate(px, py - 18);
+        ctx.rotate(player.fallRot);
+        drawCharacterSprite(ctx, saveData.selectedSkin, 0, 18, player.dir, 0, false);
+    } else {
+        drawCharacterSprite(ctx, saveData.selectedSkin, px, py, player.dir, player.hopAnim, isFever);
+    }
+    ctx.restore();
+
+    // 6. Draw Particles
+    particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // 7. Draw Floating Combo / Coin Texts
+    floatingTexts.forEach(ft => {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = `bold ${ft.size}px "Jua", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 6. KEYBOARD & TOUCH/MOUSE BINDINGS (ZERO-LATENCY RESPONSE)
+ * ============================================================================
+ */
+const btnTurn = document.getElementById('ctrl-turn');
+const btnClimb = document.getElementById('ctrl-climb');
+
+function bindArcadeButton(el, action) {
+    const trigger = (e) => {
+        e.preventDefault();
+        el.classList.add('pressed');
+        handlePlayerAction(action);
+        setTimeout(() => el.classList.remove('pressed'), 80);
+    };
+    el.addEventListener('pointerdown', trigger);
+}
+
+bindArcadeButton(btnTurn, 'TURN');
+bindArcadeButton(btnClimb, 'CLIMB');
+
+window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+
+    // Allow Enter/Space to start or restart when on overlay screens
+    if (gameState === 'MENU' || gameState === 'GAMEOVER') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            startGame();
+        }
+        return;
+    }
+
+    if (gameState !== 'PLAYING') return;
+
+    // Climb keys: Space, ArrowUp, W, Right/Up action
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        btnClimb.classList.add('pressed');
+        handlePlayerAction('CLIMB');
+        setTimeout(() => btnClimb.classList.remove('pressed'), 80);
+    }
+    // Turn & Climb keys: Shift, Z, ArrowLeft, ArrowRight, A, D
+    else if (
+        e.code === 'ShiftLeft' ||
+        e.code === 'ShiftRight' ||
+        e.code === 'KeyZ' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'KeyA'
+    ) {
+        e.preventDefault();
+        btnTurn.classList.add('pressed');
+        handlePlayerAction('TURN');
+        setTimeout(() => btnTurn.classList.remove('pressed'), 80);
+    }
+});
+
+// Initialize on Window Load
+window.onload = function () {
+    resizeCanvas();
+    initAmbientElements();
+    loadSaveData();
+    // Draw initial idle preview scene behind Start Overlay
+    generateStairsUpTo(30);
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
